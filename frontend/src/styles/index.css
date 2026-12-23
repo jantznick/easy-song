@@ -15,6 +15,23 @@
   --color-text-muted: #64748B;
 }
 
+/* Light theme: the mobile app's LIGHT_THEME (mobile/src/utils/themes.ts). Set by Settings > Theme. */
+html.light {
+  --color-background: #FAFBFC;
+  --color-background-secondary: #F4F6F8;
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #F8FAFC;
+  --color-border: #E4E7EB;
+  --color-text-primary: #1A1F2E;
+  --color-text-secondary: #4B5563;
+  --color-text-muted: #9CA3AF;
+  color-scheme: light;
+}
+
+html {
+  color-scheme: dark;
+}
+
 @layer base {
   :root {
     /* Keep CSS variables for direct use if needed */
@@ -36,16 +53,22 @@
   }
   
   body {
+    /* Flat background like the mobile app */
     background-color: var(--color-background);
     color: var(--color-text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
-    background-attachment: fixed;
+    /* Same system font stack the phone app gets (San Francisco on iPhone, Roboto on Android) */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
   }
-  
+
+  /* Phone layout everywhere: on tablets and computers it sits in a centered column */
+  #root { max-width: 640px; margin: 0 auto; }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
   /* Smooth scrolling */
   html {
     scroll-behavior: smooth;

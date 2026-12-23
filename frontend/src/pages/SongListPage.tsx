@@ -1,90 +1,66 @@
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
-import type { SongSummary } from '../types/song';
-import { fetchSongs } from '../utils/api';
+import { fetchSongSections } from '../utils/api';
+import type { SongSectionGroup } from '../utils/api';
 import SongListItem from '../components/SongListItem';
 import StatusDisplay from '../components/StatusDisplay';
+import UserProfileCard from '../components/UserProfileCard';
 
+// Home screen, laid out like the mobile app's SongListScreen: profile card, "Songs" header,
+// then one horizontally scrolling row per section (All Songs, then each genre).
 const SongListPage: FC = () => {
-  const [songs, setSongs] = useState<SongSummary[]>([]);
+  const [sections, setSections] = useState<SongSectionGroup[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [modalImage, setModalImage] = useState<string | null>(null);
 
   useEffect(() => {
-    const getSongs = async () => {
-      try {
-        const data = await fetchSongs();
-        setSongs(data);
-      } catch (e) {
-        if (e instanceof Error) {
-            setError(`Failed to fetch songs: ${e.message}. Is the backend server running?`);
-        } else {
-            setError('An unknown error occurred.');
-        }
+    fetchSongSections()
+      .then(data => setSections(data.filter(section => section.songs.length > 0)))
+      .catch(e => {
+        setError(e instanceof Error ? `Failed to fetch songs: ${e.message}. Is the backend server running?` : 'An unknown error occurred.');
         console.error('Failed to fetch songs:', e);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    getSongs();
+      })
+      .finally(() => setIsLoading(false));
   }, []);
 
-  // Close modal on ESC key
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && modalImage) {
-        setModalImage(null);
-      }
-    };
-
-    if (modalImage) {
-      document.addEventListener('keydown', handleEscape);
-      // Prevent body scroll when modal is open
-      document.body.style.overflow = 'hidden';
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'unset';
-    };
-  }, [modalImage]);
-
-  if (isLoading || error) {
-    return <StatusDisplay loading={isLoading} error={error} />;
-  }
-
   return (
-    <main className="min-h-screen">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-            {/* Songs Grid */}
-            <div className="mb-8">
-              <h2 className="text-2xl sm:text-3xl font-bold text-text-primary mb-2">Available Songs</h2>
-              <p className="text-text-secondary mb-8">Choose a song to start learning</p>
+    <main className="min-h-dvh pb-8 bg-background">
+      <UserProfileCard />
+
+      <StatusDisplay loading={isLoading} loadingText="Loading songs..." error={error} />
+
+      {!isLoading && !error && (
+        <>
+          <div className="px-5 pt-2 pb-4 mb-2 border-b border-border">
+            <h1 className="text-3xl font-bold text-text-primary">Songs</h1>
+          </div>
+
+          {sections.length === 0 ? (
+            <div className="flex flex-col items-center py-20 px-4">
+              <div className="bg-surface p-5 rounded-full mb-5 text-5xl leading-none">🎵</div>
+              <p className="text-lg font-semibold text-text-primary mb-1">No songs available</p>
+              <p className="text-sm text-text-muted">Check back soon for new content!</p>
             </div>
-            
-            {songs.length === 0 ? (
-              <div className="text-center py-16">
-                <div className="inline-block mb-4 p-4 rounded-full bg-surface border border-border">
-                  <svg className="w-12 h-12 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-                  </svg>
-                </div>
-                <p className="text-lg text-text-secondary">No songs available yet</p>
-                <p className="text-sm text-text-muted mt-2">Check back soon for new content!</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-8">
-                  {songs.map(song => (
-                      <SongListItem key={song.videoId} song={song} />
+          ) : (
+            sections.map(section => (
+              <section key={section.id} className="mb-8">
+                <h2 className="px-4 mb-3 text-2xl font-bold text-text-primary">
+                  {section.id === 'all' || section.title === 'all' ? 'All Songs' : section.title}
+                </h2>
+                <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 snap-x snap-mandatory scroll-px-4">
+                  {section.songs.map(song => (
+                    <div key={song.videoId} className="w-[48vw] max-w-60 flex-shrink-0 snap-start">
+                      <SongListItem song={song} />
+                    </div>
                   ))}
-              </div>
-            )}
-        </div>
+                </div>
+              </section>
+            ))
+          )}
+        </>
+      )}
     </main>
   );
 };
 
 export default SongListPage;
-
