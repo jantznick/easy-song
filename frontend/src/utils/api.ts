@@ -86,3 +86,29 @@ export const fetchStudyData = async (videoId: string): Promise<StudyData | null>
     }
     return response.json();
 };
+
+export interface SongSectionGroup {
+    id: string;
+    title: string;
+    songs: SongSummary[];
+}
+
+/**
+ * Fetches songs grouped into rows ("All Songs", then one per genre), as the mobile app shows them.
+ * Falls back to a single "All Songs" row when the backend (or static mode) has no sections.
+ */
+export const fetchSongSections = async (): Promise<SongSectionGroup[]> => {
+    if (API_MODE === 'api') {
+        const response = await fetch(`${BASE_URL}/songs?format=sections`);
+        if (response.ok) {
+            const data = await response.json();
+            if (data && Array.isArray(data.sections)) {
+                return data.sections as SongSectionGroup[];
+            }
+            if (Array.isArray(data)) {
+                return [{ id: 'all', title: 'All Songs', songs: data as SongSummary[] }];
+            }
+        }
+    }
+    return [{ id: 'all', title: 'All Songs', songs: await fetchSongs() }];
+};

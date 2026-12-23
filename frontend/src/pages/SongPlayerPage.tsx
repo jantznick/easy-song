@@ -1,11 +1,15 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { FC } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import YouTube from 'react-youtube';
 import type { Song } from '../types/song';
 import { fetchSongById } from '../utils/api';
-import Card from '../components/Card';
 import StatusDisplay from '../components/StatusDisplay';
+import AppHeader from '../components/AppHeader';
+import TabBar from '../components/TabBar';
+import Switch from '../components/Switch';
+import { usePrefs } from '../utils/prefs';
+import { FONT_SIZES } from '../utils/preferences';
 
 // The YouTubePlayer type is not a named export, so we define what we need.
 interface YouTubePlayer {
@@ -14,18 +18,24 @@ interface YouTubePlayer {
   playVideo(): void;
 }
 
+// Play mode, laid out like the mobile app's PlayModeScreen: header, full-width video, song name,
+// then a lyrics card that scrolls on its own, and the Play / Study / Settings tabs at the bottom.
 const SongPlayerPage: FC = () => {
   const { videoId } = useParams<{ videoId: string }>();
+  const { preferences, addToHistory } = usePrefs();
   const [song, setSong] = useState<Song | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeLineIndex, setActiveLineIndex] = useState<number | null>(null);
-  const [showTranslations, setShowTranslations] = useState<boolean>(false);
+  const [showTranslations, setShowTranslations] = useState<boolean>(preferences.display.defaultTranslation);
 
   const playerRef = useRef<YouTubePlayer | null>(null);
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null);
   const lineRefs = useRef<(HTMLLIElement | null)[]>([]);
   const intervalRef = useRef<number | null>(null);
-  
+  const historySavedRef = useRef<boolean>(false);
+
+  const fontSizes = FONT_SIZES[preferences.display.fontSize];
+
   const allLines = useMemo(() => {
     if (!song) return [];
     return song.sections.flatMap(section => section.lines);
@@ -33,9 +43,9 @@ const SongPlayerPage: FC = () => {
 
   useEffect(() => {
     if (!videoId) return;
+    historySavedRef.current = false;
 
     const getSong = async () => {
-      if (!videoId) return;
       try {
         const data = await fetchSongById(videoId);
         setSong(data);
@@ -59,28 +69,22 @@ const SongPlayerPage: FC = () => {
   }, [videoId]);
 
   useEffect(() => {
-    if (activeLineIndex === null) return;
+    if (activeLineIndex === null || !preferences.playback.autoscroll) return;
 
     const activeLineEl = lineRefs.current[activeLineIndex];
     const containerEl = lyricsContainerRef.current;
 
     if (activeLineEl && containerEl) {
-      // Calculate position relative to the scrollable container
+      // Scroll the lyrics box (not the page) so the active line sits near its top
       const lineRect = activeLineEl.getBoundingClientRect();
       const containerRect = containerEl.getBoundingClientRect();
-      
-      // Calculate how much we need to scroll within the container
-      const scrollTop = containerEl.scrollTop;
-      const lineOffsetFromContainerTop = lineRect.top - containerRect.top + scrollTop;
-      
-      // Scroll the container (not the whole page) to position the line at the top
+      const lineOffsetFromContainerTop = lineRect.top - containerRect.top + containerEl.scrollTop;
       containerEl.scrollTo({
-        top: lineOffsetFromContainerTop - 16, // 16px padding from top
+        top: Math.max(0, lineOffsetFromContainerTop - 16),
         behavior: 'smooth'
       });
     }
-  }, [activeLineIndex]);
-
+  }, [activeLineIndex, preferences.playback.autoscroll]);
 
   const onPlayerReady = (event: { target: any }) => {
     playerRef.current = event.target;
@@ -88,11 +92,16 @@ const SongPlayerPage: FC = () => {
 
   const onPlayerStateChange = (event: { data: number }) => {
     if (event.data === 1) { // playing
+      if (!historySavedRef.current && song && videoId) {
+        historySavedRef.current = true;
+        addToHistory(song.title, song.artist, 'Play Mode', videoId);
+      }
+      if (intervalRef.current) clearInterval(intervalRef.current);
       intervalRef.current = setInterval(() => {
         if (!playerRef.current) return;
         const currentTimeMs = playerRef.current.getCurrentTime() * 1000;
         const currentLineIndex = allLines.findIndex(line => currentTimeMs >= line.start_ms && currentTimeMs <= line.end_ms);
-        
+
         if (currentLineIndex !== -1) {
             setActiveLineIndex(currentLineIndex);
         }
@@ -100,130 +109,102 @@ const SongPlayerPage: FC = () => {
     } else { // paused, ended, etc.
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      if (event.data === 0 && preferences.playback.loop && playerRef.current) {
+        playerRef.current.seekTo(0, true);
+        playerRef.current.playVideo();
       }
     }
   };
 
-  if (error || !song) {
-    return <StatusDisplay loading={!song} error={error} loadingText="Loading song..." />;
-  }
-
   const opts = {
     height: '100%',
     width: '100%',
-    playerVars: { autoplay: 0 },
-  };
+    playerVars: { autoplay: preferences.playback.autoplay ? 1 : 0, playsinline: 1 },
+  } as const;
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto">
-        <header className="mb-8">
-            <div className="flex items-center justify-between mb-6">
-              <Link 
-                to="/" 
-                className="inline-flex items-center gap-2 text-text-secondary hover:text-primary transition-colors duration-200 group font-medium"
-              >
-                <svg className="w-5 h-5 transform group-hover:-translate-x-1 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
-                <span>Back to Song List</span>
-              </Link>
-              <Link
-                to={`/songs/${song.videoId}/study`}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg transition-colors duration-200 font-medium"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                </svg>
-                <span>Study Mode</span>
-              </Link>
-            </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-text-primary leading-tight">{song.title}</h1>
-        </header>
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-            {/* Left Column: Video Player */}
-            <div className="lg:col-span-3">
-                <Card className="overflow-hidden">
-                    <div className="aspect-video w-full bg-background-secondary rounded-xl overflow-hidden">
-                        <YouTube 
-                            videoId={song.videoId} 
-                            opts={opts} 
-                            className="w-full h-full"
-                            onReady={onPlayerReady}
-                            onStateChange={onPlayerStateChange}
-                        />
-                    </div>
-                </Card>
-            </div>
+    <div className="h-dvh flex flex-col bg-background">
+      <AppHeader title={song?.title || 'Play Mode'} subtitle={song ? 'Play Mode' : undefined} backTo="/" />
 
-            {/* Right Column: Lyrics */}
-            <div className="lg:col-span-2">
-                <Card className="h-full flex flex-col">
-                    <div className="px-6 py-4 border-b border-border">
-                        <div className="flex items-center justify-between">
-                          <h2 className="text-xl font-semibold text-text-primary flex items-center gap-2">
-                            <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-                            </svg>
-                            Play Along Mode
-                          </h2>
-                          <label className="flex items-center gap-3 cursor-pointer group">
-                            <span className="text-sm font-medium text-text-secondary group-hover:text-text-primary transition-colors duration-200">
-                              Show Translation
-                            </span>
-                            <div className="relative">
-                              <input
-                                type="checkbox"
-                                checked={showTranslations}
-                                onChange={(e) => setShowTranslations(e.target.checked)}
-                                className="sr-only"
-                              />
-                              <div className={`w-14 h-7 rounded-full transition-colors duration-200 ${
-                                showTranslations ? 'bg-primary' : 'bg-surface-hover'
-                              }`}>
-                                <div className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform duration-200 transform ${
-                                  showTranslations ? 'translate-x-7' : 'translate-x-0'
-                                }`} />
-                              </div>
-                            </div>
-                          </label>
-                        </div>
-                    </div>
-                    <div className="max-h-[75vh] overflow-y-auto p-4 lg:p-6" ref={lyricsContainerRef}>
-                        <ul className="space-y-3 list-none">
-                        {allLines.map((line, index) => (
-                            <li
-                            key={index}
-                            ref={el => { lineRefs.current[index] = el; }}
-                            className={`p-4 rounded-lg cursor-pointer transition-all duration-200 text-lg leading-relaxed ${
-                                activeLineIndex === index 
-                                ? 'bg-gradient-to-r from-primary/20 to-primary/10 text-primary font-semibold shadow-lg shadow-primary/10 border-l-4 border-primary transform scale-[1.02]' 
-                                : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary border-l-4 border-transparent'
-                            }`}
-                            onClick={() => {
-                                if(playerRef.current) {
-                                playerRef.current.seekTo(line.start_ms / 1000, true);
-                                playerRef.current.playVideo();
-                                }
-                            }}
-                            >
-                            <div className="flex flex-col gap-1">
-                              <span>{line.spanish}</span>
-                              {showTranslations && line.english && (
-                                <span className="text-sm text-text-muted italic mt-1">
-                                  {line.english}
-                                </span>
-                              )}
-                            </div>
-                            </li>
-                        ))}
-                        </ul>
-                    </div>
-                </Card>
+      {(error || !song) ? (
+        <StatusDisplay loading={!song} error={error} loadingText="Loading song..." />
+      ) : (
+        <>
+          <div className="aspect-video w-full bg-black flex-shrink-0">
+            <YouTube
+              videoId={song.videoId}
+              opts={opts}
+              className="w-full h-full"
+              onReady={onPlayerReady}
+              onStateChange={onPlayerStateChange}
+            />
+          </div>
+
+          <div className="px-5 py-6 flex-shrink-0 overflow-x-auto no-scrollbar whitespace-nowrap">
+            <span className="text-base font-semibold text-text-primary mr-2">{song.title}</span>
+            <span className="text-sm text-text-secondary">• {song.artist}</span>
+          </div>
+
+          <div className="flex-1 min-h-0 px-5">
+            <div className="h-full flex flex-col bg-surface border border-border rounded-xl overflow-hidden">
+              <div className="flex items-center justify-between p-5 border-b border-border flex-shrink-0">
+                <h2 className="text-lg font-semibold text-text-primary">Lyrics</h2>
+                <div className="flex items-center">
+                  <span className="text-sm text-text-secondary mr-2">Show translations</span>
+                  <Switch checked={showTranslations} onChange={setShowTranslations} label="Show translations" />
+                </div>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto p-5 pb-10" ref={lyricsContainerRef}>
+                <ul>
+                  {allLines.map((line, index) => {
+                    const isActive = activeLineIndex === index;
+                    return (
+                      <li
+                        key={index}
+                        ref={el => { lineRefs.current[index] = el; }}
+                        className={`mb-3 p-4 rounded-lg cursor-pointer border-l-4 transition-colors duration-200 ${
+                          isActive ? 'border-primary bg-primary/20 shadow-[0_2px_8px_rgba(99,102,241,0.1)]' : 'border-transparent'
+                        }`}
+                        onClick={() => {
+                          if (playerRef.current) {
+                            playerRef.current.seekTo(line.start_ms / 1000, true);
+                            playerRef.current.playVideo();
+                          }
+                        }}
+                      >
+                        <p
+                          className={isActive ? 'text-primary font-semibold' : 'text-text-secondary'}
+                          style={{
+                            fontSize: fontSizes.main,
+                            lineHeight: `${fontSizes.lh.main}px`,
+                            marginBottom: showTranslations && line.english ? 4 : 0,
+                          }}
+                        >
+                          {line.spanish}
+                        </p>
+                        {showTranslations && line.english && (
+                          <p
+                            className="text-text-muted italic"
+                            style={{ fontSize: fontSizes.translation, lineHeight: `${fontSizes.lh.translation}px` }}
+                          >
+                            {line.english}
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             </div>
-        </div>
-      </div>
-    </main>
+          </div>
+          <div className="h-4 flex-shrink-0" />
+        </>
+      )}
+
+      {videoId && <TabBar videoId={videoId} />}
+    </div>
   );
 };
 
