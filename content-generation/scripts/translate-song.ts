@@ -589,13 +589,27 @@ async function translateVideo(videoId: string, skipExisting: boolean = true): Pr
     if (languagesNeedingLyrics.length > 0) {
       console.log(`  📝 Translating ${analyzedData.lyrics.length} lyric lines into ${languagesNeedingLyrics.length} language(s)...`);
       for (const lang of languagesNeedingLyrics) {
-        const translation = await translateLyricsForLanguage(
-          analyzedData.lyrics,
-          lang,
-          analyzedData.originalLanguage,
-          guidelines
-        );
-        
+        // The model sometimes returns more or fewer lines than it was given, which
+        // would misalign (or crash) the per-line mapping below. Retry on a mismatch.
+        let translation: SingleLanguageLyricsResponse | null = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          const result = await translateLyricsForLanguage(
+            analyzedData.lyrics,
+            lang,
+            analyzedData.originalLanguage,
+            guidelines
+              + `\n\nReturn exactly ${analyzedData.lyrics.length} items in "translations", one per input lyric line, in the same order. Do not merge, split, add or drop lines.`
+          );
+          if (result.translations.length === analyzedData.lyrics.length) {
+            translation = result;
+            break;
+          }
+          console.log(`  ⚠️  ${lang}: got ${result.translations.length} lines, expected ${analyzedData.lyrics.length} (try ${attempt} of 3)`);
+        }
+        if (!translation) {
+          throw new Error(`${lang} lyrics: line count never matched ${analyzedData.lyrics.length} after 3 tries`);
+        }
+
         // Update current data incrementally
         for (let i = 0; i < translation.translations.length; i++) {
           // If target language is the original language, use original text instead of translation
