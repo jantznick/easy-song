@@ -6,6 +6,7 @@ export interface Preferences {
 }
 
 export interface HistoryItem {
+  id?: string; // on the account's items
   song: string;
   artist: string;
   mode: 'Play Mode' | 'Study Mode';

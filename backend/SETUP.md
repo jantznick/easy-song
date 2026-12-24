@@ -43,6 +43,21 @@ FRONTEND_URL="http://localhost:5173"
 MOBILE_URL="exp://localhost:8081"
 ```
 
+Optional: sign-in through an OpenID Connect provider (Authentik or similar). With all four `OIDC_` values set, the
+web app sends people there, makes an account on first sign-in, and saves settings and history on it:
+
+```env
+OIDC_ISSUER_URL="https://login.example.com/application/o/easy-song/"
+OIDC_CLIENT_ID=""
+OIDC_CLIENT_SECRET=""
+OIDC_REDIRECT_URI="https://easysong.example.com/api/auth/oidc/callback"
+# Turns off password and email-code sign-in (the phone app uses those)
+LOCAL_AUTH_ENABLED="false"
+```
+
+The song routes stay open on the backend. To close them, let the reverse proxy ask `GET /api/auth/check`
+(204 signed in, 401 not), for example with nginx `auth_request`.
+
 **Important:** 
 - Generate a secure random string for `SESSION_SECRET` (you can use `openssl rand -base64 32`)
 - For local development, set `ENABLE_EMAIL_SENDING="false"` - codes will be logged to console
@@ -189,3 +204,10 @@ If you get connection errors:
   - Update `RESEND_FROM_EMAIL` with your verified domain
   - Check Resend dashboard for email delivery status
 
+## Tests
+
+`npm test` builds the backend and runs it against an empty scratch database, which it wipes:
+
+```bash
+TEST_DATABASE_URL="postgresql://postgres:test@localhost:5433/test" npm test
+```

@@ -5,9 +5,8 @@ import Icon from '../components/Icon';
 import { usePrefs } from '../utils/prefs';
 
 // Song history, like the mobile app's SongHistoryScreen (opened from the counts on the profile card).
-// Kept in this browser only.
 const HistoryPage: FC = () => {
-  const { history } = usePrefs();
+  const { history: { items: history } } = usePrefs();
 
   return (
     <div className="h-dvh flex flex-col bg-background">
@@ -24,7 +23,7 @@ const HistoryPage: FC = () => {
               const when = new Date(item.at);
               return (
                 <Link
-                  key={`${item.videoId}-${item.at}`}
+                  key={item.id ?? `${item.videoId}-${item.at}`}
                   to={item.mode === 'Play Mode' ? `/songs/${item.videoId}` : `/songs/${item.videoId}/study`}
                   className={`flex items-center py-4 px-5 ${index < history.length - 1 ? 'border-b border-border' : ''}`}
                 >

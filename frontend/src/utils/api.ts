@@ -3,7 +3,7 @@
 import type { Song, SongSummary, StudyData } from "../types/song";
 
 // Configuration: Set to 'api' for Express backend, or 'static' for S3/static file hosting
-const API_MODE: 'api' | 'static' = (import.meta.env.VITE_API_MODE as 'api' | 'static') || 'api';
+export const API_MODE: 'api' | 'static' = (import.meta.env.VITE_API_MODE as 'api' | 'static') || 'api';
 
 // For static mode, set your S3/block storage domain here
 // Example: 'https://your-bucket.s3.amazonaws.com' or 'https://cdn.yourdomain.com'
@@ -20,6 +20,11 @@ const getApiUrl = () => {
     return STATIC_BASE_URL;
   }
   
+  // Same-origin or custom API address, e.g. VITE_API_BASE_URL=/api behind a reverse proxy
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL as string;
+  }
+
   const hostname = window.location.hostname;
   // If accessing via localhost, use localhost for API
   // Otherwise use the same hostname (for network access)
@@ -28,6 +33,16 @@ const getApiUrl = () => {
 
 const BASE_URL = getApiUrl();
 
+export const SIGNED_OUT_EVENT = 'easysong:signed-out';
+
+/** fetch() with the session cookie; when the server says you're signed out, the app shows the sign-in. */
+export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
+  if (API_MODE === 'static') return fetch(`${BASE_URL}${path}`, init);
+  const response = await fetch(`${BASE_URL}${path}`, { credentials: 'include', ...init });
+  if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  return response;
+}
+
 /**
  * Fetches a list of all available songs.
  * @returns A promise that resolves to an array of SongSummary objects.
@@ -35,7 +50,7 @@ const BASE_URL = getApiUrl();
 export const fetchSongs = async (): Promise<SongSummary[]> => {
     if (API_MODE === 'static') {
         // In static mode, fetch from songs-list.json
-        const response = await fetch(`${BASE_URL}/songs-list.json`);
+        const response = await apiFetch('/songs-list.json');
         if (!response.ok) {
             throw new Error(`Network response was not ok (${response.status})`);
         }
@@ -43,7 +58,7 @@ export const fetchSongs = async (): Promise<SongSummary[]> => {
     }
     
     // API mode: use the dynamic endpoint
-    const response = await fetch(`${BASE_URL}/songs`);
+    const response = await apiFetch('/songs');
     if (!response.ok) {
         throw new Error(`Network response was not ok (${response.status})`);
     }
@@ -57,10 +72,10 @@ export const fetchSongs = async (): Promise<SongSummary[]> => {
  */
 export const fetchSongById = async (videoId: string): Promise<Song> => {
     const url = API_MODE === 'static' 
-        ? `${BASE_URL}/songs/${videoId}.json`
-        : `${BASE_URL}/songs/${videoId}`;
+        ? `/songs/${videoId}.json`
+        : `/songs/${videoId}`;
     
-    const response = await fetch(url);
+    const response = await apiFetch(url);
     if (!response.ok) {
         throw new Error(`Song not found or network error (${response.status})`);
     }
@@ -74,10 +89,10 @@ export const fetchSongById = async (videoId: string): Promise<Song> => {
  */
 export const fetchStudyData = async (videoId: string): Promise<StudyData | null> => {
     const url = API_MODE === 'static'
-        ? `${BASE_URL}/study/${videoId}.json`
-        : `${BASE_URL}/songs/${videoId}/study`;
+        ? `/study/${videoId}.json`
+        : `/songs/${videoId}/study`;
     
-    const response = await fetch(url);
+    const response = await apiFetch(url);
     if (response.status === 404) {
         return null; // Study data doesn't exist, return null
     }
@@ -99,7 +114,7 @@ export interface SongSectionGroup {
  */
 export const fetchSongSections = async (): Promise<SongSectionGroup[]> => {
     if (API_MODE === 'api') {
-        const response = await fetch(`${BASE_URL}/songs?format=sections`);
+        const response = await apiFetch('/songs?format=sections');
         if (response.ok) {
             const data = await response.json();
             if (data && Array.isArray(data.sections)) {

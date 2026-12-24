@@ -4,15 +4,13 @@ import Icon from './Icon';
 import { usePrefs } from '../utils/prefs';
 
 // Card at the top of the song list, as in the mobile app: who you are, a settings button, and counts
-// from your song history. The web app has no accounts, so it shows the app's signed-out "Guest User".
+// from your song history. Without accounts on the server it shows the app's signed-out "Guest User".
 const UserProfileCard: FC = () => {
-  const { history } = usePrefs();
-  const playCount = history.filter(item => item.mode === 'Play Mode').length;
-  const studyCount = history.filter(item => item.mode === 'Study Mode').length;
+  const { user, history } = usePrefs();
   const stats = [
-    { value: history.length, label: 'Songs Learned' },
-    { value: playCount, label: 'Play Mode' },
-    { value: studyCount, label: 'Study Mode' },
+    { value: history.total, label: 'Songs Learned' },
+    { value: history.play, label: 'Play Mode' },
+    { value: history.study, label: 'Study Mode' },
   ];
 
   return (
@@ -21,11 +19,11 @@ const UserProfileCard: FC = () => {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center flex-1 min-w-0">
             <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center mr-4 flex-shrink-0">
-              <span className="text-white text-2xl font-bold">G</span>
+              <span className="text-white text-2xl font-bold">{(user?.name ?? 'Guest').charAt(0).toUpperCase()}</span>
             </div>
             <div className="min-w-0">
-              <p className="text-xl font-bold text-text-primary mb-1 truncate">Guest User</p>
-              <p className="text-sm text-text-secondary">Not signed in</p>
+              <p className="text-xl font-bold text-text-primary mb-1 truncate">{user?.name ?? 'Guest User'}</p>
+              <p className="text-sm text-text-secondary truncate">{user?.email ?? 'Not signed in'}</p>
             </div>
           </div>
           <Link to="/settings" aria-label="Settings" className="-m-2.5 p-2.5 text-text-secondary">

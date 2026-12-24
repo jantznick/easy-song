@@ -7,6 +7,8 @@ import { sessionMiddleware } from './lib/session';
 import { i18nMiddleware, t } from './middleware/i18n';
 import { prisma } from './lib/prisma';
 import authRoutes from './routes/auth';
+import oidcRoutes from './routes/oidc';
+import importRoutes from './routes/import';
 import userRoutes from './routes/user';
 import preferencesRoutes from './routes/preferences';
 import historyRoutes from './routes/history';
@@ -14,6 +16,8 @@ import webhookRoutes from './routes/webhooks';
 import i18nRoutes from './routes/i18n';
 
 const app = express();
+// Behind a reverse proxy: needed for the secure session cookie to be set.
+app.set('trust proxy', 1);
 const PORT = config.port;
 
 const SONGS_DIR = path.resolve(__dirname, '../data/songs');
@@ -39,11 +43,13 @@ app.use(i18nMiddleware); // Language detection middleware (must be before routes
 // --- API Routes ---
 
 // Authentication routes
+app.use('/api/auth', oidcRoutes);
 app.use('/api/auth', authRoutes);
 
 // User routes
+app.use('/api/user', importRoutes);
+app.use('/api/user', preferencesRoutes); // before userRoutes, whose GET /:id would answer /preferences
 app.use('/api/user', userRoutes);
-app.use('/api/user', preferencesRoutes);
 
 // History routes
 app.use('/api/history', historyRoutes);

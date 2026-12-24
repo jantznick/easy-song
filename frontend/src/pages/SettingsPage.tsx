@@ -5,10 +5,11 @@ import TabBar from '../components/TabBar';
 import Switch from '../components/Switch';
 import Icon from '../components/Icon';
 import type { IconName } from '../components/Icon';
+import { signOut } from '../utils/account';
 import { usePrefs } from '../utils/prefs';
 
 // Settings, laid out like the mobile app's SettingsScreen. Only the settings that work on the web are here
-// (Playback and Display); they are saved in this browser. Reached from the gear on the song list, or as
+// (Playback and Display); they are saved on your account. Reached from the gear on the song list, or as
 // the third tab inside a song (/songs/:videoId/settings).
 
 const SettingsSection: FC<{ title: string; children: ReactNode }> = ({ title, children }) => (
@@ -51,7 +52,7 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 
 const SettingsPage: FC = () => {
   const { videoId } = useParams<{ videoId?: string }>();
-  const { preferences, setPlayback, setDisplay } = usePrefs();
+  const { user, preferences, setPlayback, setDisplay } = usePrefs();
 
   return (
     <div className="h-dvh flex flex-col bg-background">
@@ -64,8 +65,8 @@ const SettingsPage: FC = () => {
               <Icon name="person" size={32} />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-lg font-semibold text-text-primary mb-1">Guest User</p>
-              <p className="text-sm text-text-secondary">Not signed in</p>
+              <p className="text-lg font-semibold text-text-primary mb-1 truncate">{user?.name ?? 'Guest User'}</p>
+              <p className="text-sm text-text-secondary truncate">{user?.email ?? 'Not signed in'}</p>
             </div>
           </div>
         </div>
@@ -109,6 +110,15 @@ const SettingsPage: FC = () => {
             </div>
           </div>
         </SettingsSection>
+
+        {user && (
+          <button
+            onClick={() => void signOut()}
+            className="w-full py-3 bg-surface border border-border rounded-xl text-base font-medium text-red-400"
+          >
+            Sign Out
+          </button>
+        )}
       </div>
 
       {videoId && <TabBar videoId={videoId} />}

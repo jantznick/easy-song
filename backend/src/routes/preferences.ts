@@ -5,22 +5,23 @@ import { t } from '../middleware/i18n';
 
 const router = Router();
 
+// Same values as the column defaults in schema.prisma
+export const DEFAULT_PREFERENCES = {
+  playback: { autoplay: false, autoscroll: true, loop: false },
+  display: { fontSize: 'medium', defaultTranslation: false, theme: 'dark' },
+  language: { learning: 'Spanish', interface: 'English' },
+};
+
 /**
  * GET /api/user/preferences
  * Get user preferences
  */
 router.get('/preferences', requireAuth, async (req: Request, res: Response) => {
   try {
-    let preferences = await prisma.userPreferences.findUnique({
+    // Reading doesn't create the row: a missing row means "never saved", which the import relies on.
+    const preferences = (await prisma.userPreferences.findUnique({
       where: { userId: req.userId! },
-    });
-
-    // Create default preferences if they don't exist
-    if (!preferences) {
-      preferences = await prisma.userPreferences.create({
-        data: { userId: req.userId! },
-      });
-    }
+    })) ?? DEFAULT_PREFERENCES;
 
     res.json({
       playback: preferences.playback,
