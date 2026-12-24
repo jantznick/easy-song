@@ -134,6 +134,8 @@ Create a `.env` file in the `content-generation/` directory:
 OPENAI_API_KEY=your_openai_api_key
 # Optional:
 # YTDLP_COOKIES=/path/to/cookies.txt
+# Limit translation to some languages (default: en,es,fr,de,zh,it)
+# TRANSLATE_LANGS=en,es
 ```
 
 ## Examples
