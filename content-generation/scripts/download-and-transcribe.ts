@@ -214,7 +214,8 @@ async function getVideoMetadata(videoId: string) {
     const videoInfo = await youtube.getInfo(videoId);
     return {
       title: videoInfo.basic_info.title || 'Unknown Title',
-      artist: videoInfo.basic_info.author || 'Unknown Artist',
+      // YouTube's auto-made artist channels are named "Luis Fonsi - Topic"
+      artist: (videoInfo.basic_info.author || 'Unknown Artist').replace(/ - Topic$/, ''),
       thumbnailUrl: videoInfo.basic_info.thumbnail?.pop()?.url || '',
     };
   } catch (e) {
