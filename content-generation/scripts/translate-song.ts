@@ -46,8 +46,22 @@ interface AnalyzedData {
 }
 
 // Supported languages
-const SUPPORTED_LANGUAGES = ['en', 'es', 'fr', 'de', 'zh', 'it'] as const;
-type Language = typeof SUPPORTED_LANGUAGES[number];
+const ALL_LANGUAGES = ['en', 'es', 'fr', 'de', 'zh', 'it'] as const;
+type Language = typeof ALL_LANGUAGES[number];
+
+/**
+ * Languages to translate into. All of them by default; TRANSLATE_LANGS=en,es limits a run
+ * (an env var, so it passes through download-and-transcribe.ts and analyze-song.ts).
+ */
+function resolveLanguages(value: string | undefined): Language[] {
+  const wanted = (value ?? '').split(',').map((l) => l.trim().toLowerCase()).filter(Boolean);
+  const unknown = wanted.filter((l) => !(ALL_LANGUAGES as readonly string[]).includes(l));
+  if (unknown.length > 0) {
+    throw new Error(`TRANSLATE_LANGS: unknown language(s) ${unknown.join(', ')}; use ${ALL_LANGUAGES.join(', ')}`);
+  }
+  return wanted.length > 0 ? ALL_LANGUAGES.filter((l) => wanted.includes(l)) : [...ALL_LANGUAGES];
+}
+const SUPPORTED_LANGUAGES = resolveLanguages(process.env.TRANSLATE_LANGS);
 
 // Zod schemas for single-language translation responses
 const SingleLanguageLyricTranslationSchema = z.object({
