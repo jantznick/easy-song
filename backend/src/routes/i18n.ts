@@ -89,6 +89,8 @@ router.get('/languages', async (req: Request, res: Response) => {
 router.get('/translations/:lang', async (req: Request, res: Response) => {
   try {
     const { lang } = req.params;
+    // The name goes into a file path: only a plain language code, never a path
+    if (!/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$/.test(lang)) return res.status(404).json({ error: 'Language not found' });
     
     // Check if language file exists (no DB check, just file check)
     const filePath = path.join(MOBILE_LOCALES_DIR, `${lang}.json`);
