@@ -29,9 +29,24 @@ model User {
   preferences      UserPreferences?
   magicCodes       MagicCode[]
   songHistory      SongHistory[]
+  identities       OidcIdentity[]
 
   @@index([email])
   @@index([subscriptionTier])
+}
+
+// A sign-in at an OpenID Connect provider. People are matched on (issuer, subject), which never
+// changes, not on their email address.
+model OidcIdentity {
+  id        String   @id @default(uuid())
+  issuer    String
+  subject   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([issuer, subject])
+  @@index([userId])
 }
 
 model UserPreferences {

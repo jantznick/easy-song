@@ -17,6 +17,7 @@ export const sessionMiddleware = session({
   secret: config.sessionSecret,
   resave: false,
   saveUninitialized: false,
+  rolling: true, // using the app keeps you signed in
   cookie: {
     secure: config.nodeEnv === 'production', // Only send over HTTPS in production
     httpOnly: true,

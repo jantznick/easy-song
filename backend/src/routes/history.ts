@@ -98,6 +98,7 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
         artist: recentEntry.song.artist,
         mode: recentEntry.mode === SongMode.PLAY_MODE ? 'Play Mode' : 'Study Mode',
         videoId: recentEntry.song.videoId,
+        playedAt: recentEntry.playedAt.toISOString(),
         date: recentEntry.playedAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
         time: recentEntry.playedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
       });
@@ -122,6 +123,7 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
       artist: historyEntry.song.artist,
       mode: historyEntry.mode === SongMode.PLAY_MODE ? 'Play Mode' : 'Study Mode',
       videoId: historyEntry.song.videoId,
+      playedAt: historyEntry.playedAt.toISOString(),
       date: historyEntry.playedAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       time: historyEntry.playedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
     });
@@ -226,6 +228,7 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
       artist: item.song.artist,
       mode: item.mode === SongMode.PLAY_MODE ? 'Play Mode' : 'Study Mode',
       videoId: item.song.videoId,
+      playedAt: item.playedAt.toISOString(),
       date: item.playedAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       time: item.playedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
     }));

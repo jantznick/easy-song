@@ -5,10 +5,17 @@ import { prisma } from '../lib/prisma';
 import { MagicCodeType } from '@prisma/client';
 import { createAndSendMagicCode, verifyMagicCode } from '../utils/magicCode';
 import { requireAuth } from '../middleware/auth';
+import { config } from '../config';
 import { validatePassword } from '../config/password';
 import { t } from '../middleware/i18n';
 
 const router = Router();
+
+const LOCAL_AUTH_PATHS = ['/register', '/login', '/request-login-code', '/verify-login-code', '/verify-email', '/resend-verification'];
+router.use(LOCAL_AUTH_PATHS, (_req, res, next) => {
+  if (config.localAuthEnabled) return next();
+  res.status(404).json({ error: 'Password sign-in is turned off here' });
+});
 
 /**
  * POST /api/auth/register

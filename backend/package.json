@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsc --rootDir src && cp -r src/i18n dist/",
+    "test": "npm run build && node --test test/*.test.js",
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "generate-songs-list": "ts-node scripts/generate-songs-list.ts",
     "prisma:generate": "prisma generate",
@@ -16,8 +17,8 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@prisma/adapter-pg": "^7.1.0",
-    "@prisma/client": "^7.1.0",
+    "@prisma/adapter-pg": "^7.9.1",
+    "@prisma/client": "^7.9.1",
     "@types/pg": "^8.16.0",
     "bcrypt": "^6.0.0",
     "connect-pg-simple": "^10.0.0",
@@ -27,8 +28,9 @@
     "express-session": "^1.18.2",
     "i18next": "^25.7.2",
     "openai": "^6.10.0",
+    "openid-client": "^6.9.1",
     "pg": "^8.16.3",
-    "prisma": "^7.1.0",
+    "prisma": "^7.9.1",
     "puppeteer": "^24.15.0",
     "resend": "^6.6.0",
     "youtubei.js": "^16.0.1"
