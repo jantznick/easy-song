@@ -582,20 +582,72 @@ async function translateVideo(videoId: string, skipExisting: boolean = true): Pr
     const origLang = analyzedData.originalLanguage as Language;
     
     // Get languages needing translation (including original if missing)
-    const languagesNeedingLyrics = missingLanguages;
-    const languagesNeedingSections = missingLanguages;
+    // Lyrics and sections are checked separately, so a song whose lyrics are done but
+    // whose sections are missing doesn't pay to translate its lyrics again.
+    const lyricsDone = (lang: Language) =>
+      Array.isArray(existingData?.lyrics) &&
+      existingData.lyrics.length === analyzedData.lyrics.length &&
+      existingData.lyrics.every((l: any) => l.translations?.[lang] !== undefined && l.explanations?.[lang] !== undefined);
+    const sectionsDone = (lang: Language) =>
+      Array.isArray(existingData?.structuredSections) &&
+      existingData.structuredSections.length === analyzedData.structuredSections.length &&
+      existingData.structuredSections.every((s: any) => s.title?.[lang] !== undefined && s.sectionExplanation?.[lang] !== undefined);
+    const languagesNeedingLyrics = missingLanguages.filter((lang) => !lyricsDone(lang));
+    const languagesNeedingSections = missingLanguages.filter((lang) => !sectionsDone(lang));
+
+    // OpenAI's content filter sometimes refuses one target language (German, for some
+    // explicit songs). Skip that language and carry on with the rest instead of
+    // losing the whole run.
+    const skipped: string[] = [];
+    const isContentFilter = (e: unknown) =>
+      (e as any)?.constructor?.name === 'ContentFilterFinishReasonError' ||
+      /content filter/i.test(String((e as any)?.message ?? ''));
     
     // Translate lyrics for each needed language
     if (languagesNeedingLyrics.length > 0) {
       console.log(`  📝 Translating ${analyzedData.lyrics.length} lyric lines into ${languagesNeedingLyrics.length} language(s)...`);
       for (const lang of languagesNeedingLyrics) {
-        const translation = await translateLyricsForLanguage(
-          analyzedData.lyrics,
-          lang,
-          analyzedData.originalLanguage,
-          guidelines
-        );
-        
+        // The model sometimes returns more or fewer lines than it was given (long songs
+        // with repeated choruses especially), which would misalign or crash the
+        // per-line mapping below. Send long songs in chunks and retry a chunk whose
+        // line count doesn't match.
+        const CHUNK_LINES = 30;
+        const translation: SingleLanguageLyricsResponse = { translations: [] };
+        let blocked = false;
+        for (let start = 0; start < analyzedData.lyrics.length && !blocked; start += CHUNK_LINES) {
+          const chunk = analyzedData.lyrics.slice(start, start + CHUNK_LINES);
+          let chunkResult: SingleLanguageLyricsResponse | null = null;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            let result: SingleLanguageLyricsResponse;
+            try {
+              result = await translateLyricsForLanguage(
+                chunk,
+                lang,
+                analyzedData.originalLanguage,
+                guidelines
+                  + `\n\nReturn exactly ${chunk.length} items in "translations", one per input lyric line, in the same order. Do not merge, split, add or drop lines, even when lines repeat.`
+              );
+            } catch (e) {
+              if (!isContentFilter(e)) throw e;
+              console.log(`  ⚠️  ${lang} lyrics refused by OpenAI's content filter; skipping ${lang}`);
+              skipped.push(`${lang} lyrics`);
+              blocked = true;
+              break;
+            }
+            if (result.translations.length === chunk.length) {
+              chunkResult = result;
+              break;
+            }
+            console.log(`  ⚠️  ${lang} lines ${start + 1}-${start + chunk.length}: got ${result.translations.length} lines, expected ${chunk.length} (try ${attempt} of 3)`);
+          }
+          if (blocked) break;
+          if (!chunkResult) {
+            throw new Error(`${lang} lyrics lines ${start + 1}-${start + chunk.length}: line count never matched after 3 tries`);
+          }
+          translation.translations.push(...chunkResult.translations);
+        }
+        if (blocked) continue;
+
         // Update current data incrementally
         for (let i = 0; i < translation.translations.length; i++) {
           // If target language is the original language, use original text instead of translation
@@ -630,13 +682,24 @@ async function translateVideo(videoId: string, skipExisting: boolean = true): Pr
     if (languagesNeedingSections.length > 0) {
       console.log(`  📝 Translating ${analyzedData.structuredSections.length} sections into ${languagesNeedingSections.length} language(s)...`);
       for (const lang of languagesNeedingSections) {
-        const translation = await translateSectionsForLanguage(
-          analyzedData.structuredSections,
-          lang,
-          analyzedData.originalLanguage,
-          guidelines
-        );
-        
+        let translation: SingleLanguageSectionsResponse;
+        try {
+          translation = await translateSectionsForLanguage(
+            analyzedData.structuredSections,
+            lang,
+            analyzedData.originalLanguage,
+            guidelines
+          );
+        } catch (e) {
+          if (!isContentFilter(e)) throw e;
+          console.log(`  ⚠️  ${lang} sections refused by OpenAI's content filter; skipping ${lang}`);
+          skipped.push(`${lang} sections`);
+          continue;
+        }
+        if (translation.sectionTranslations.length !== analyzedData.structuredSections.length) {
+          throw new Error(`${lang} sections: got ${translation.sectionTranslations.length}, expected ${analyzedData.structuredSections.length}`);
+        }
+
         // Update current data incrementally
         for (let i = 0; i < translation.sectionTranslations.length; i++) {
           // If target language is the original language, use original titles but translated explanations
@@ -671,6 +734,9 @@ async function translateVideo(videoId: string, skipExisting: boolean = true): Pr
     // Final save
     await saveIncrementally();
     console.log(`  💾 Saved final song file: ${finalPath}`);
+    if (skipped.length > 0) {
+      console.log(`  ⚠️  Skipped (content filter): ${skipped.join(', ')}. Run again later to retry them.`);
+    }
     console.log(`  ✅ Translation complete!`);
     return true;
     
