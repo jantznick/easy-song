@@ -1,0 +1,6 @@
+# Adds yt-dlp and ffmpeg to the server (2026-12-11). To undo: delete this file, then `docker compose up -d server`.
+services:
+  server:
+    image: content-generation-server:ytdlp
+    build: !override
+      context: ./ytdlp
