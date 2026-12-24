@@ -28,6 +28,12 @@ const LOGS_DIR = process.env.LOGS_DIR || join(CONTENT_GEN_DIR, 'logs');
 app.use(cors());
 app.use(express.json());
 
+// The id goes into file paths and script arguments: only a real YouTube id, never a path
+app.param('videoId', (_req, res, next, videoId) => {
+  if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return res.status(400).json({ success: false, error: 'Not a YouTube video id' });
+  next();
+});
+
 // Extract video ID from URL
 function extractVideoId(url: string): string | null {
   const patterns = [
