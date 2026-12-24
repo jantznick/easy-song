@@ -1,4 +1,10 @@
-FROM node:20-alpine
+FROM node:24-alpine
+
+# What the download script needs. yt-dlp solves YouTube's checks in JavaScript and refuses Node older than 22;
+# without it some downloads fail with a 403. Rebuild with --no-cache for a newer yt-dlp.
+RUN apk add --no-cache ffmpeg python3 ca-certificates \
+ && wget -qO /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \
+ && chmod 755 /usr/local/bin/yt-dlp && echo '--js-runtimes node' > /etc/yt-dlp.conf && yt-dlp --version
 
 WORKDIR /app
 
