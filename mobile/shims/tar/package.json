@@ -1,0 +1,9 @@
+{
+  "name": "tar",
+  "version": "8.2.1",
+  "description": "tar 8 with the two things Expo SDK 52's CLI expects from tar 6. Remove when the app moves to a newer Expo SDK.",
+  "main": "index.js",
+  "dependencies": {
+    "tar-current": "npm:tar@^8.2.1"
+  }
+}
