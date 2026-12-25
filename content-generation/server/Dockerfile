@@ -1,4 +1,7 @@
 FROM node:24-alpine
+# Alpine's security fixes since this base image was published, and an npm without the holes in the bundled one
+# (the song scripts fall back to npx, so npm stays)
+RUN apk upgrade --no-cache && npm install -g npm@12 && npm cache clean --force
 
 # What the download script needs. yt-dlp solves YouTube's checks in JavaScript and refuses Node older than 22;
 # without it some downloads fail with a 403. Rebuild with --no-cache for a newer yt-dlp.

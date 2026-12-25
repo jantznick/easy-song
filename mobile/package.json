@@ -40,7 +40,21 @@
     "@babel/core": "^7.25.2",
     "@types/react": "~18.3.12",
     "tailwindcss": "^3.4.1",
+    "tar": "file:./shims/tar",
     "typescript": "^5.3.3"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "tar": "$tar",
+    "uuid": "^11.1.1",
+    "postcss": "^8.5.25",
+    "nanoid": "^3.3.20",
+    "shell-quote": "^1.11.0",
+    "cosmiconfig": {
+      "js-yaml": "^3.15.3"
+    },
+    "@istanbuljs/load-nyc-config": {
+      "js-yaml": "^3.15.3"
+    }
+  }
 }
