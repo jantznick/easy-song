@@ -147,3 +147,5 @@ Place example analysis files in `data/analysis-examples/` to help the LLM unders
 Place example section structure files in `data/structure-examples/` to help the LLM identify song sections (Intro, Verse, Chorus, etc.).
 
 See the README files in each examples directory for format details.
+
+The model for analysis and translation is set in `scripts/utils/song-model.ts` (gpt-6.1-terra). For one run: `SONG_MODEL=gpt-4o-2024-08-06`.

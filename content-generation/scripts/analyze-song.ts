@@ -7,6 +7,7 @@ import { spawn } from 'child_process';
 import { z } from 'zod';
 import OpenAI from 'openai';
 import { zodResponseFormat } from 'openai/helpers/zod';
+import { SONG_PRICE, songModelParams } from './utils/song-model';
 
 // ES module equivalent of __dirname
 const __filename = fileURLToPath(import.meta.url);
@@ -206,7 +207,7 @@ async function analyzeWithOpenAI(
   
   try {
     const completion = await openai.beta.chat.completions.parse({
-      model: 'gpt-4o-2024-08-06',
+      ...songModelParams,
       messages: [
         {
           role: 'system',
@@ -217,7 +218,6 @@ async function analyzeWithOpenAI(
           content: prompt,
         },
       ],
-      temperature: 0.7,
       response_format: zodResponseFormat(AnalysisResponseSchema, 'analysis_response'),
     });
     
@@ -227,9 +227,8 @@ async function analyzeWithOpenAI(
       const outputTokens = completion.usage.completion_tokens;
       const totalTokens = completion.usage.total_tokens;
       
-      // Pricing for gpt-4o: $2.50 per 1M input tokens, $10.00 per 1M output tokens
-      const inputCost = (inputTokens / 1_000_000) * 2.50;
-      const outputCost = (outputTokens / 1_000_000) * 10.00;
+      const inputCost = (inputTokens / 1_000_000) * SONG_PRICE.input;
+      const outputCost = (outputTokens / 1_000_000) * SONG_PRICE.output;
       const totalCost = inputCost + outputCost;
       
       console.log(`  📊 Token usage - Request: ${inputTokens.toLocaleString()}, Response: ${outputTokens.toLocaleString()}, Total: ${totalTokens.toLocaleString()}`);

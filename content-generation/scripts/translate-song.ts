@@ -6,6 +6,7 @@ import { dirname } from 'path';
 import { z } from 'zod';
 import OpenAI from 'openai';
 import { zodResponseFormat } from 'openai/helpers/zod';
+import { SONG_PRICE, songModelParams } from './utils/song-model';
 
 // ES module equivalent of __dirname
 const __filename = fileURLToPath(import.meta.url);
@@ -209,7 +210,7 @@ async function translateLyricsForLanguage(
   try {
     console.log(`  🤖 Calling OpenAI API for lyrics translation...`);
     const completion = await openai.beta.chat.completions.parse({
-      model: 'gpt-4o-2024-08-06',
+      ...songModelParams,
       messages: [
         {
           role: 'system',
@@ -220,7 +221,6 @@ async function translateLyricsForLanguage(
           content: prompt,
         },
       ],
-      temperature: 0.7,
       response_format: zodResponseFormat(SingleLanguageLyricsResponseSchema, 'single_language_lyrics_response'),
     });
     
@@ -230,9 +230,8 @@ async function translateLyricsForLanguage(
       const outputTokens = completion.usage.completion_tokens;
       const totalTokens = completion.usage.total_tokens;
       
-      // Pricing for gpt-4o: $2.50 per 1M input tokens, $10.00 per 1M output tokens
-      const inputCost = (inputTokens / 1_000_000) * 2.50;
-      const outputCost = (outputTokens / 1_000_000) * 10.00;
+      const inputCost = (inputTokens / 1_000_000) * SONG_PRICE.input;
+      const outputCost = (outputTokens / 1_000_000) * SONG_PRICE.output;
       const totalCost = inputCost + outputCost;
       
       console.log(`    📊 ${languageNames[targetLanguage]} - Tokens: ${inputTokens.toLocaleString()}/${outputTokens.toLocaleString()}/${totalTokens.toLocaleString()} | Cost: $${totalCost.toFixed(4)}`);
@@ -288,7 +287,7 @@ async function translateSectionsForLanguage(
   try {
     console.log(`  🤖 Calling OpenAI API for sections translation...`);
     const completion = await openai.beta.chat.completions.parse({
-      model: 'gpt-4o-2024-08-06',
+      ...songModelParams,
       messages: [
         {
           role: 'system',
@@ -299,7 +298,6 @@ async function translateSectionsForLanguage(
           content: prompt,
         },
       ],
-      temperature: 0.7,
       response_format: zodResponseFormat(SingleLanguageSectionsResponseSchema, 'single_language_sections_response'),
     });
     
@@ -309,9 +307,8 @@ async function translateSectionsForLanguage(
       const outputTokens = completion.usage.completion_tokens;
       const totalTokens = completion.usage.total_tokens;
       
-      // Pricing for gpt-4o: $2.50 per 1M input tokens, $10.00 per 1M output tokens
-      const inputCost = (inputTokens / 1_000_000) * 2.50;
-      const outputCost = (outputTokens / 1_000_000) * 10.00;
+      const inputCost = (inputTokens / 1_000_000) * SONG_PRICE.input;
+      const outputCost = (outputTokens / 1_000_000) * SONG_PRICE.output;
       const totalCost = inputCost + outputCost;
       
       console.log(`    📊 ${languageNames[targetLanguage]} - Tokens: ${inputTokens.toLocaleString()}/${outputTokens.toLocaleString()}/${totalTokens.toLocaleString()} | Cost: $${totalCost.toFixed(4)}`);
