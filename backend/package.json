@@ -9,8 +9,7 @@
     "generate-songs-list": "ts-node scripts/generate-songs-list.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio",
-    "prisma:seed": "ts-node prisma/seed.ts"
+    "prisma:studio": "prisma studio"
   },
   "keywords": [],
   "author": "",

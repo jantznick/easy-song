@@ -24,6 +24,7 @@ export interface SongSummary {
     title: string;
     artist: string;
     thumbnailUrl: string;
+    hasEnglish?: boolean; // false: only Spanish lyrics so far
 }
 
 // Study Mode Types

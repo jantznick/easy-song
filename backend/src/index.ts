@@ -89,6 +89,8 @@ app.get('/api/songs', async (req, res) => {
       artist: song.artist,
       thumbnailUrl: song.thumbnailUrl || undefined,
       genre: song.genre || null,
+      // False for songs that are only transcribed so far: Spanish lyrics, no English
+      hasEnglish: Boolean(song.lyricsTextEnglish),
     }));
 
     // If format=sections, organize songs into sections
