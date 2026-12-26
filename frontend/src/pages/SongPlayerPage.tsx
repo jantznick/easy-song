@@ -7,7 +7,7 @@ import { fetchSongById } from '../utils/api';
 import StatusDisplay from '../components/StatusDisplay';
 import AppHeader from '../components/AppHeader';
 import TabBar from '../components/TabBar';
-import Switch from '../components/Switch';
+import TranslationSwitch from '../components/TranslationSwitch';
 import { usePrefs } from '../utils/prefs';
 import { FONT_SIZES } from '../utils/preferences';
 
@@ -151,10 +151,7 @@ const SongPlayerPage: FC = () => {
             <div className="h-full flex flex-col bg-surface border border-border rounded-xl overflow-hidden">
               <div className="flex items-center justify-between p-5 border-b border-border flex-shrink-0">
                 <h2 className="text-lg font-semibold text-text-primary">Lyrics</h2>
-                <div className="flex items-center">
-                  <span className="text-sm text-text-secondary mr-2">Show translations</span>
-                  <Switch checked={showTranslations} onChange={setShowTranslations} label="Show translations" />
-                </div>
+                <TranslationSwitch lines={allLines} checked={showTranslations} onChange={setShowTranslations} />
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto p-5 pb-10" ref={lyricsContainerRef}>
                 <ul>

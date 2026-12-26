@@ -217,3 +217,9 @@ test('without OIDC the phone app still registers, signs in and keeps its data', 
   for (const key of ['id', 'song', 'artist', 'mode', 'videoId', 'date', 'time']) assert.ok(entry[key], key);
   assert.equal((await again.json('/api/songs')).body.length, 2);
 });
+
+test('the song list says which songs only have Spanish', async () => {
+  await db.query('UPDATE "Song" SET "lyricsTextEnglish"=\'y\' WHERE "videoId"=\'song1\'');
+  const { body } = await new Browser(main).json('/api/songs');
+  assert.deepEqual(body.map((s) => [s.videoId, s.hasEnglish]).sort(), [['song1', true], ['song2', false]]);
+});

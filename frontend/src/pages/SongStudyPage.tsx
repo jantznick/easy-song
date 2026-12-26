@@ -7,7 +7,7 @@ import { fetchSongById, fetchStudyData } from '../utils/api';
 import StatusDisplay from '../components/StatusDisplay';
 import AppHeader from '../components/AppHeader';
 import TabBar from '../components/TabBar';
-import Switch from '../components/Switch';
+import TranslationSwitch from '../components/TranslationSwitch';
 import Icon from '../components/Icon';
 import { usePrefs } from '../utils/prefs';
 import { FONT_SIZES } from '../utils/preferences';
@@ -468,10 +468,7 @@ const SongStudyPage: FC = () => {
                 <div className="h-full flex flex-col bg-surface border border-border rounded-xl overflow-hidden">
                   <div className="flex items-center justify-between p-5 border-b border-border flex-shrink-0">
                     <h2 className="text-lg font-semibold text-text-primary">Study Content</h2>
-                    <div className="flex items-center">
-                      <span className="text-sm text-text-secondary mr-2">Show translations</span>
-                      <Switch checked={showTranslations} onChange={setShowTranslations} label="Show translations" />
-                    </div>
+                    <TranslationSwitch lines={allOriginalLines} checked={showTranslations} onChange={setShowTranslations} />
                   </div>
                   <div ref={contentContainerRef} className="flex-1 min-h-0 overflow-y-auto p-5 pb-10">
                     {expandedIndex === null ? (
@@ -511,7 +508,7 @@ const SongStudyPage: FC = () => {
             <div className="flex-1 flex items-center justify-center px-4">
               <div className="bg-surface border border-border rounded-xl p-8 text-center">
                 <p className="text-text-secondary mb-2">Study data is not available</p>
-                <p className="text-sm text-text-muted">The structured study format will be available once the data is generated.</p>
+                <p className="text-sm text-text-muted">It shows up here once the song has English translations.</p>
               </div>
             </div>
           )}
