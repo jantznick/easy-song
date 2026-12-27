@@ -3,7 +3,8 @@ import type { FC } from 'react';
 
 export type IconName =
   | 'play-circle' | 'book' | 'settings' | 'settings-outline' | 'chevron-forward' | 'chevron-down' | 'chevron-up'
-  | 'play' | 'pause' | 'arrow-down-circle' | 'repeat' | 'text' | 'language' | 'color-palette' | 'person' | 'school';
+  | 'play' | 'pause' | 'arrow-down-circle' | 'repeat' | 'text' | 'language' | 'color-palette' | 'person' | 'school'
+  | 'search' | 'close-circle';
 
 interface IconProps {
   name: IconName;
@@ -45,6 +46,10 @@ const Icon: FC<IconProps> = ({ name, size = 24, className = '' }) => {
       return <svg {...common} fill="currentColor"><path fillRule="evenodd" d="M12 2C6.5 2 2 6.2 2 11.5S6.3 21 11.3 21c1.4 0 2.2-.8 2.2-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7h2.2c3.2 0 5.5-2.4 5.5-5.6C22 5.3 17.5 2 12 2zM6.5 12a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm3-4a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm5 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm3 4a1.5 1.5 0 110-3 1.5 1.5 0 010 3z" /></svg>;
     case 'person':
       return <svg {...common} fill="currentColor"><circle cx="12" cy="7.5" r="4.5" /><path d="M12 14c-4.4 0-8 2.2-8 5v1.5c0 .3.2.5.5.5h15c.3 0 .5-.2.5-.5V19c0-2.8-3.6-5-8-5z" /></svg>;
+    case 'search':
+      return <svg {...common} {...stroke}><circle cx="11" cy="11" r="7" /><path d="M20.5 20.5L16 16" /></svg>;
+    case 'close-circle':
+      return <svg {...common} fill="currentColor"><path fillRule="evenodd" d="M12 2a10 10 0 100 20 10 10 0 000-20zM8.7 7.3L12 10.6l3.3-3.3 1.4 1.4-3.3 3.3 3.3 3.3-1.4 1.4-3.3-3.3-3.3 3.3-1.4-1.4 3.3-3.3-3.3-3.3 1.4-1.4z" /></svg>;
     case 'school':
       return <svg {...common} fill="currentColor"><path d="M12 3L1 9l11 6 9-4.9V17h2V9L12 3zM5 13.2v4L12 21l7-3.8v-4L12 17l-7-3.8z" /></svg>;
   }
